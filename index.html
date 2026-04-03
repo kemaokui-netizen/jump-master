@@ -1,0 +1,589 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>跳跃大师 - 闯关游戏</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'PingFang SC', 'Microsoft YaHei', sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+
+        .game-container {
+            max-width: 800px;
+            width: 100%;
+        }
+
+        .header {
+            background: white;
+            border-radius: 20px;
+            padding: 20px;
+            margin-bottom: 20px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .stats {
+            display: flex;
+            gap: 20px;
+        }
+
+        .stat-item {
+            text-align: center;
+        }
+
+        .stat-label {
+            font-size: 0.8em;
+            color: #666;
+        }
+
+        .stat-value {
+            font-size: 1.5em;
+            font-weight: bold;
+            color: #333;
+        }
+
+        .game-canvas {
+            background: white;
+            border-radius: 20px;
+            padding: 20px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
+            margin-bottom: 20px;
+        }
+
+        canvas {
+            width: 100%;
+            border: 3px solid #333;
+            border-radius: 10px;
+            display: block;
+            background: linear-gradient(to bottom, #87CEEB 0%, #E0F6FF 100%);
+        }
+
+        .controls {
+            background: white;
+            border-radius: 20px;
+            padding: 20px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
+            text-align: center;
+        }
+
+        .btn {
+            padding: 15px 40px;
+            border: none;
+            border-radius: 10px;
+            font-size: 1.2em;
+            font-weight: bold;
+            cursor: pointer;
+            margin: 5px;
+            transition: all 0.3s;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+
+        .btn-success {
+            background: linear-gradient(135deg, #11998e 0%, #38ef7d 100%);
+            color: white;
+        }
+
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.2);
+        }
+
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.8);
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+        }
+
+        .modal.show {
+            display: flex;
+        }
+
+        .modal-content {
+            background: white;
+            border-radius: 20px;
+            padding: 40px;
+            max-width: 500px;
+            text-align: center;
+        }
+
+        .modal-content h2 {
+            color: #333;
+            margin-bottom: 20px;
+            font-size: 2em;
+        }
+
+        .modal-content p {
+            color: #666;
+            margin-bottom: 20px;
+            font-size: 1.2em;
+        }
+
+        .shop-items {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 15px;
+            margin: 20px 0;
+        }
+
+        .shop-item {
+            background: linear-gradient(135deg, #ffecd2 0%, #fcb69f 100%);
+            padding: 20px;
+            border-radius: 15px;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .shop-item:hover {
+            transform: scale(1.05);
+        }
+
+        .shop-item-name {
+            font-weight: bold;
+            margin-bottom: 5px;
+        }
+
+        .shop-item-price {
+            color: #f5576c;
+            font-size: 1.2em;
+            font-weight: bold;
+        }
+
+        .lives {
+            color: #e74c3c;
+            font-size: 1.5em;
+        }
+
+        .hint {
+            background: #fff3cd;
+            padding: 15px;
+            border-radius: 10px;
+            margin-top: 15px;
+            color: #856404;
+        }
+    </style>
+</head>
+<body>
+    <div class="game-container">
+        <div class="header">
+            <div class="stats">
+                <div class="stat-item">
+                    <div class="stat-label">关卡</div>
+                    <div class="stat-value" id="level">1</div>
+                </div>
+                <div class="stat-item">
+                    <div class="stat-label">分数</div>
+                    <div class="stat-value" id="score">0</div>
+                </div>
+                <div class="stat-item">
+                    <div class="stat-label">生命</div>
+                    <div class="stat-value lives" id="lives">❤️❤️❤️</div>
+                </div>
+            </div>
+            <button class="btn btn-primary" onclick="showShop()">商店</button>
+        </div>
+
+        <div class="game-canvas">
+            <canvas id="gameCanvas" width="760" height="400"></canvas>
+        </div>
+
+        <div class="controls">
+            <button class="btn btn-success" id="startBtn" onclick="startGame()">开始游戏</button>
+            <button class="btn btn-primary" onclick="jump()" style="display: none;" id="jumpBtn">跳跃 (空格)</button>
+            <div class="hint">
+                💡 提示：按空格键或点击"跳跃"按钮来跳过障碍物。关卡越高，速度越快，障碍越多！
+            </div>
+        </div>
+    </div>
+
+    <!-- 游戏结束弹窗 -->
+    <div class="modal" id="gameOverModal">
+        <div class="modal-content">
+            <h2>💔 游戏结束</h2>
+            <p>你到达了第 <strong id="finalLevel">1</strong> 关</p>
+            <p>得分: <strong id="finalScore">0</strong></p>
+            <p id="reviveHint" style="color: #e74c3c; font-weight: bold;">生命值已用完！购买道具继续挑战更高关卡</p>
+            <button class="btn btn-success" onclick="restartGame()">重新开始</button>
+            <button class="btn btn-primary" onclick="showShop()">前往商店</button>
+        </div>
+    </div>
+
+    <!-- 商店弹窗 -->
+    <div class="modal" id="shopModal">
+        <div class="modal-content">
+            <h2>🛒 道具商店</h2>
+            <p>购买道具帮助你通关更高关卡！</p>
+            <div class="shop-items">
+                <div class="shop-item" onclick="buyItem('life')">
+                    <div class="shop-item-name">❤️ 额外生命</div>
+                    <div>+3 生命值</div>
+                    <div class="shop-item-price">¥6</div>
+                </div>
+                <div class="shop-item" onclick="buyItem('shield')">
+                    <div class="shop-item-name">🛡️ 护盾</div>
+                    <div>免疫1次伤害</div>
+                    <div class="shop-item-price">¥12</div>
+                </div>
+                <div class="shop-item" onclick="buyItem('slow')">
+                    <div class="shop-item-name">⏰ 时间减速</div>
+                    <div>游戏速度减半</div>
+                    <div class="shop-item-price">¥18</div>
+                </div>
+                <div class="shop-item" onclick="buyItem('vip')">
+                    <div class="shop-item-name">👑 VIP特权</div>
+                    <div>无限生命+减速</div>
+                    <div class="shop-item-price">¥98</div>
+                </div>
+            </div>
+            <button class="btn btn-primary" onclick="closeShop()">关闭</button>
+        </div>
+    </div>
+
+    <script>
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+
+        let gameState = {
+            isPlaying: false,
+            level: 1,
+            score: 0,
+            lives: 3,
+            hasShield: false,
+            slowMode: false,
+            isVIP: false,
+            player: {
+                x: 100,
+                y: 300,
+                width: 40,
+                height: 40,
+                velocityY: 0,
+                isJumping: false
+            },
+            obstacles: [],
+            gameSpeed: 3,
+            obstacleSpawnTimer: 0,
+            obstacleSpawnInterval: 100
+        };
+
+        const GRAVITY = 0.6;
+        const JUMP_POWER = -12;
+        const GROUND_Y = 300;
+
+        // 加载游戏数据
+        function loadGame() {
+            const saved = localStorage.getItem('jumpMasterSave');
+            if (saved) {
+                const data = JSON.parse(saved);
+                gameState.lives = data.lives || 3;
+                gameState.hasShield = data.hasShield || false;
+                gameState.slowMode = data.slowMode || false;
+                gameState.isVIP = data.isVIP || false;
+            }
+            updateDisplay();
+        }
+
+        // 保存游戏数据
+        function saveGame() {
+            localStorage.setItem('jumpMasterSave', JSON.stringify({
+                lives: gameState.lives,
+                hasShield: gameState.hasShield,
+                slowMode: gameState.slowMode,
+                isVIP: gameState.isVIP
+            }));
+        }
+
+        // 开始游戏
+        function startGame() {
+            if (gameState.lives <= 0 && !gameState.isVIP) {
+                alert('生命值不足！请前往商店购买道具');
+                showShop();
+                return;
+            }
+
+            gameState.isPlaying = true;
+            gameState.obstacles = [];
+            gameState.obstacleSpawnTimer = 0;
+            gameState.player.y = GROUND_Y;
+            gameState.player.velocityY = 0;
+            gameState.player.isJumping = false;
+
+            document.getElementById('startBtn').style.display = 'none';
+            document.getElementById('jumpBtn').style.display = 'inline-block';
+
+            gameLoop();
+        }
+
+        // 跳跃
+        function jump() {
+            if (!gameState.isPlaying) return;
+            if (!gameState.player.isJumping) {
+                gameState.player.velocityY = JUMP_POWER;
+                gameState.player.isJumping = true;
+            }
+        }
+
+        // 游戏主循环
+        function gameLoop() {
+            if (!gameState.isPlaying) return;
+
+            // 清空画布
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+            // 更新玩家
+            updatePlayer();
+
+            // 更新障碍物
+            updateObstacles();
+
+            // 绘制
+            drawPlayer();
+            drawObstacles();
+
+            // 检测碰撞
+            checkCollisions();
+
+            // 更新分数和关卡
+            gameState.score++;
+            if (gameState.score % 500 === 0) {
+                levelUp();
+            }
+
+            updateDisplay();
+            requestAnimationFrame(gameLoop);
+        }
+
+        // 更新玩家
+        function updatePlayer() {
+            gameState.player.velocityY += GRAVITY;
+            gameState.player.y += gameState.player.velocityY;
+
+            if (gameState.player.y >= GROUND_Y) {
+                gameState.player.y = GROUND_Y;
+                gameState.player.velocityY = 0;
+                gameState.player.isJumping = false;
+            }
+        }
+
+        // 更新障碍物
+        function updateObstacles() {
+            const speed = gameState.slowMode || gameState.isVIP ? gameState.gameSpeed * 0.5 : gameState.gameSpeed;
+
+            // 生成新障碍物
+            gameState.obstacleSpawnTimer++;
+            if (gameState.obstacleSpawnTimer >= gameState.obstacleSpawnInterval) {
+                const height = 30 + Math.random() * 40;
+                gameState.obstacles.push({
+                    x: canvas.width,
+                    y: GROUND_Y + 40 - height,
+                    width: 30,
+                    height: height
+                });
+                gameState.obstacleSpawnTimer = 0;
+            }
+
+            // 移动障碍物
+            for (let i = gameState.obstacles.length - 1; i >= 0; i--) {
+                gameState.obstacles[i].x -= speed;
+
+                // 移除屏幕外的障碍物
+                if (gameState.obstacles[i].x + gameState.obstacles[i].width < 0) {
+                    gameState.obstacles.splice(i, 1);
+                }
+            }
+        }
+
+        // 绘制玩家
+        function drawPlayer() {
+            ctx.fillStyle = gameState.hasShield ? '#4ecdc4' : '#f5576c';
+            ctx.fillRect(gameState.player.x, gameState.player.y, gameState.player.width, gameState.player.height);
+
+            // 绘制眼睛
+            ctx.fillStyle = 'white';
+            ctx.fillRect(gameState.player.x + 10, gameState.player.y + 10, 8, 8);
+            ctx.fillRect(gameState.player.x + 22, gameState.player.y + 10, 8, 8);
+
+            // 如果有护盾，绘制护盾效果
+            if (gameState.hasShield) {
+                ctx.strokeStyle = '#4ecdc4';
+                ctx.lineWidth = 3;
+                ctx.strokeRect(gameState.player.x - 5, gameState.player.y - 5, gameState.player.width + 10, gameState.player.height + 10);
+            }
+        }
+
+        // 绘制障碍物
+        function drawObstacles() {
+            ctx.fillStyle = '#2c3e50';
+            gameState.obstacles.forEach(obstacle => {
+                ctx.fillRect(obstacle.x, obstacle.y, obstacle.width, obstacle.height);
+            });
+        }
+
+        // 检测碰撞
+        function checkCollisions() {
+            for (let obstacle of gameState.obstacles) {
+                if (gameState.player.x < obstacle.x + obstacle.width &&
+                    gameState.player.x + gameState.player.width > obstacle.x &&
+                    gameState.player.y < obstacle.y + obstacle.height &&
+                    gameState.player.y + gameState.player.height > obstacle.y) {
+
+                    if (gameState.hasShield) {
+                        // 有护盾，消耗护盾
+                        gameState.hasShield = false;
+                        gameState.obstacles = gameState.obstacles.filter(o => o !== obstacle);
+                        saveGame();
+                    } else if (gameState.isVIP) {
+                        // VIP无限生命
+                        gameState.obstacles = gameState.obstacles.filter(o => o !== obstacle);
+                    } else {
+                        // 失去生命
+                        gameState.lives--;
+                        saveGame();
+
+                        if (gameState.lives <= 0) {
+                            gameOver();
+                        } else {
+                            // 还有生命，清除障碍物继续
+                            gameState.obstacles = [];
+                            alert(`碰到障碍物！剩余生命: ${gameState.lives}`);
+                        }
+                    }
+                }
+            }
+        }
+
+        // 升级
+        function levelUp() {
+            gameState.level++;
+            gameState.gameSpeed += 0.5;
+            gameState.obstacleSpawnInterval = Math.max(50, gameState.obstacleSpawnInterval - 5);
+            alert(`恭喜！进入第 ${gameState.level} 关！难度提升`);
+        }
+
+        // 游戏结束
+        function gameOver() {
+            gameState.isPlaying = false;
+            document.getElementById('startBtn').style.display = 'inline-block';
+            document.getElementById('jumpBtn').style.display = 'none';
+
+            document.getElementById('finalLevel').textContent = gameState.level;
+            document.getElementById('finalScore').textContent = gameState.score;
+            document.getElementById('gameOverModal').classList.add('show');
+        }
+
+        // 重新开始
+        function restartGame() {
+            if (gameState.lives <= 0 && !gameState.isVIP) {
+                alert('生命值不足！请前往商店购买道具');
+                showShop();
+                return;
+            }
+
+            gameState.level = 1;
+            gameState.score = 0;
+            gameState.gameSpeed = 3;
+            gameState.obstacleSpawnInterval = 100;
+            document.getElementById('gameOverModal').classList.remove('show');
+            startGame();
+        }
+
+        // 显示商店
+        function showShop() {
+            document.getElementById('shopModal').classList.add('show');
+        }
+
+        // 关闭商店
+        function closeShop() {
+            document.getElementById('shopModal').classList.remove('show');
+        }
+
+        // 购买道具
+        function buyItem(type) {
+            const items = {
+                life: { price: 6, name: '额外生命' },
+                shield: { price: 12, name: '护盾' },
+                slow: { price: 18, name: '时间减速' },
+                vip: { price: 98, name: 'VIP特权' }
+            };
+
+            const item = items[type];
+
+            if (confirm(`确认购买 ${item.name}？\n价格: ¥${item.price}\n\n注意：这是演示版本，不会真实扣费`)) {
+                switch(type) {
+                    case 'life':
+                        gameState.lives += 3;
+                        alert('获得3点生命值！');
+                        break;
+                    case 'shield':
+                        gameState.hasShield = true;
+                        alert('护盾已激活！可以免疫1次伤害');
+                        break;
+                    case 'slow':
+                        gameState.slowMode = true;
+                        alert('时间减速已激活！游戏速度减半');
+                        break;
+                    case 'vip':
+                        gameState.isVIP = true;
+                        gameState.slowMode = true;
+                        alert('VIP特权已激活！无限生命+永久减速');
+                        break;
+                }
+                saveGame();
+                updateDisplay();
+                closeShop();
+            }
+        }
+
+        // 更新显示
+        function updateDisplay() {
+            document.getElementById('level').textContent = gameState.level;
+            document.getElementById('score').textContent = gameState.score;
+
+            let livesDisplay = '';
+            if (gameState.isVIP) {
+                livesDisplay = '♾️ VIP';
+            } else {
+                for (let i = 0; i < gameState.lives; i++) {
+                    livesDisplay += '❤️';
+                }
+            }
+            document.getElementById('lives').textContent = livesDisplay || '💀';
+        }
+
+        // 键盘控制
+        document.addEventListener('keydown', (e) => {
+            if (e.code === 'Space') {
+                e.preventDefault();
+                jump();
+            }
+        });
+
+        // 初始化
+        loadGame();
+    </script>
+</body>
+</html>
